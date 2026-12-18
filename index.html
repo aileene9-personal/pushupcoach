@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Push-up form coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121211;--ink:#f3f3f0;--mute:#a4a49e;--panel:#1d1d1b;--line:#33332f;--hi:#ffe600;--good:#7ddc8a;--bad:#ff6b5b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;padding:16px 20px;max-width:1280px;margin:auto}
+h1{font-size:28px;line-height:1.05;margin:0;font-weight:800}
+header p{margin:0;color:var(--mute);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:0 20px 24px;max-width:1280px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){header{padding:12px 14px}h1{font-size:24px}main{padding:0 10px 20px;gap:12px}.stage{border-radius:10px}
+.count{font-size:48px;top:8px;left:10px}.cue{font-size:18px;left:8px;right:8px;bottom:8px;padding:10px}.splash p{font-size:15px}.meter{grid-template-columns:6.5em minmax(0,1fr) 4em}}
+@media(orientation:portrait) and (max-width:860px){.stage{--ar:3/4}}
+.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:var(--ar,16/9);max-height:80vh;max-height:80dvh;margin:auto;min-height:320px}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+.cue{position:absolute;left:16px;right:16px;bottom:16px;padding:12px 16px;border-radius:10px;background:rgba(0,0,0,.6);font-size:24px;font-weight:700;text-align:center;transition:background .2s}
+.cue.bad{background:rgba(255,107,91,.85);color:#111}.cue.good{background:rgba(125,220,138,.85);color:#111}
+.count{position:absolute;top:12px;left:16px;font-size:72px;font-weight:800;line-height:1;color:var(--hi);text-shadow:0 2px 12px #000}
+.count small{display:block;font-size:14px;font-weight:500;color:var(--ink)}
+.splash{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#000;overflow-y:auto}
+.splash div{max-width:440px}
+aside{display:grid;gap:12px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h2{font-size:16px;margin:0 0 8px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--hi);color:#111;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{display:flex;gap:10px;align-items:center;min-height:36px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--hi)}
+select{font:inherit;font-size:16px;min-height:40px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 8px}
+.meter{display:grid;grid-template-columns:7em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--hi);width:0}
+ul{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}
+#log li{color:var(--ink)}
+.mute{color:var(--mute);font-size:14px}
+#report{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+#report[hidden]{display:none}
+#report h2{font-size:30px;line-height:1.05;margin:0 0 4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:16px 0}
+.stats div{background:var(--bg);border-radius:10px;padding:10px 12px}.stats b{display:block;font-size:28px;color:var(--hi);line-height:1.1}.stats span{font-size:13px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.cols h3{font-size:17px;margin:0 0 6px}.cols ul{color:var(--ink);font-size:15px}.cols li{margin-bottom:6px}
+.good h3{color:var(--good)}.bad h3{color:var(--bad)}
+.reps{display:grid;gap:4px;margin-top:16px}
+.rp{display:grid;grid-template-columns:3.5em minmax(0,1fr) minmax(0,1.4fr);gap:8px;align-items:center;font-size:13px}
+.rp .bar i{background:var(--good)}.rp.f .bar i{background:var(--bad)}
+@media(max-width:600px){.rp{grid-template-columns:3em minmax(0,1fr)}.rp em{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Push-up form coach</h1>
+  <p>Side view, whole body in frame. Everything runs on this device; no video leaves it.</p>
+</header>
+<main>
+  <section id="report" hidden aria-live="polite"></section>
+  <section>
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <div class="count" id="count">0<small>reps</small></div>
+      <div class="cue" id="cue">Press Start</div>
+      <div class="splash" id="splash"><div>
+        <p><strong>Set up:</strong> put your phone or laptop on the floor about 2 to 3 metres away, side-on to you, so it sees you from head to feet. On a phone, turn it sideways.</p>
+        <p class="mute">Turn your volume up. The coach will speak cues and count reps.</p>
+        <button id="start">Start camera</button>
+        <p class="mute" id="status"></p>
+      </div></div>
+    </div>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>Live form</h2>
+      <div class="meter"><span>Elbow angle</span><div class="bar"><i id="mElbow"></i></div><span id="vElbow">–</span></div>
+      <div class="meter"><span>Body line</span><div class="bar"><i id="mLine"></i></div><span id="vLine">–</span></div>
+      <div class="meter"><span>Tracking</span><div class="bar"><i id="mVis"></i></div><span id="vVis">–</span></div>
+    </div>
+    <div class="card">
+      <h2>Settings</h2>
+      <label><input type="checkbox" id="optVoice" checked> Speak cues out loud</label>
+      <label><input type="checkbox" id="optShow"> Also show cues on screen</label>
+      <label><input type="checkbox" id="optCount" checked> Count reps out loud</label>
+      <label>Mode <select id="optMode"><option value="full">Full push-up (toes)</option><option value="knee">Knee push-up</option></select></label>
+      <label>Strictness <select id="optStrict"><option value="easy">Gentle</option><option value="normal">Normal</option><option value="strict" selected>Strict</option></select></label>
+      <div class="row"><button id="end">End set and get report</button><button class="alt" id="test">Test voice</button><button class="alt" id="reset">Reset set</button><button class="alt" id="stop">Stop camera</button></div>
+    </div>
+    <div class="card">
+      <h2>This set</h2>
+      <p class="mute" id="summary">No reps yet.</p>
+      <ul id="log"></ul>
+    </div>
+    <div class="card">
+      <h2>What it checks</h2>
+      <ul>
+        <li>Depth: elbows bend to about 90°</li>
+        <li>Lockout: arms straight at the top</li>
+        <li>Hips sagging or piking up</li>
+        <li>Lowering too fast</li>
+        <li>Head dropping or craning up</li>
+        <li>Hands not under your shoulders</li>
+        <li>Elbows flaring out (estimated from the side)</li>
+      </ul>
+      <p class="mute">When you finish, stand up or press End set to get a report.</p>
+      <ul hidden>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<script type="module">
+{
+const $ = id => document.getElementById(id);
+const video = $('video'), canvas = $('canvas'), ctx = canvas.getContext('2d');
+const cueEl = $('cue'), countEl = $('count');
+const STRICT = {
+  easy:   {depth:110, lock:150, sag:0.09, pike:0.12, fast:0.18, head:0.08, crane:0.11, tuck:0.03, hold:500, gap:5000},
+  normal: {depth:100, lock:158, sag:0.06, pike:0.09, fast:0.25, head:0.06, crane:0.08, tuck:0.05, hold:400, gap:4000},
+  strict: {depth:96,  lock:162, sag:0.035, pike:0.07, fast:0.35, head:0.04, crane:0.06, tuck:0.07, hold:250, gap:3000}
+};
+let landmarker = null, stream = null, running = false, lastVideoTime = -1;
+let maxRise = 0, reps = 0, phase = 'idle', minElbow = 180, downStart = 0, repFaults = new Set(), holdFault = {}, lastSpoken = {}, lastAny = 0, goodStreak = 0;
+const repLog = [];
+
+function speak(text, key, gap = 4000, urgent = false) {
+  const now = performance.now();
+  if (key && lastSpoken[key] && now - lastSpoken[key] < gap) return;
+  if (!urgent && now - lastAny < 1500) return;
+  lastSpoken[key || text] = now; lastAny = now;
+  showCue(text, ['good','count','hello'].includes(key) ? 'good' : (key ? 'bad' : ''));
+  if (!$('optVoice').checked || !('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(text); u.rate = 1.2;
+  if (urgent && (speechSynthesis.speaking || speechSynthesis.pending)) { speechSynthesis.cancel(); setTimeout(() => speechSynthesis.speak(u), 60); }
+  else { speechSynthesis.resume(); speechSynthesis.speak(u); }
+}
+let cueTimer;
+function showCue(text, cls) {
+  cueEl.hidden = !$('optShow').checked && running;
+  cueEl.textContent = text; cueEl.className = 'cue ' + (cls || '');
+  clearTimeout(cueTimer); cueTimer = setTimeout(() => { cueEl.className = 'cue'; }, 2200);
+}
+
+function angle(a, b, c) {
+  const ab = Math.atan2(a.y - b.y, a.x - b.x), cb = Math.atan2(c.y - b.y, c.x - b.x);
+  let d = Math.abs((ab - cb) * 180 / Math.PI); if (d > 180) d = 360 - d; return d;
+}
+// signed offset of hip from shoulder→foot line, as fraction of body length. + = hip lower than line (sag)
+function hipOffset(s, h, f) {
+  const dx = f.x - s.x, dy = f.y - s.y, len = Math.hypot(dx, dy) || 1;
+  const cross = (dx * (h.y - s.y) - dy * (h.x - s.x)) / len;
+  return { off: (dx >= 0 ? cross : -cross) / len, len };
+}
+const SIDES = { L: [11, 13, 15, 23, 25, 27, 7], R: [12, 14, 16, 24, 26, 28, 8] };
+
+function setMeter(id, v, pct, txt) { $('m' + id).style.width = Math.max(0, Math.min(100, pct)) + '%'; $('v' + id).textContent = txt; }
+
+let lastDescent = 0, reportShown = false, tuckAtMin = 1, elbowHist = [], sm = null, sideEma = 0, side = 'L', lostSince = 0, repStart = 0, lastRepT = 0;
+function analyse(raw, t) {
+  const ar = video.videoWidth / video.videoHeight || 16 / 9;
+  // smooth landmarks over frames so camera jitter can't fake reps
+  const cur = raw.map(p => ({ x: p.x * ar, y: p.y, visibility: p.visibility ?? 0 }));
+  if (!sm) sm = cur;
+  else sm = sm.map((p, i) => ({ x: p.x + 0.45 * (cur[i].x - p.x), y: p.y + 0.45 * (cur[i].y - p.y), visibility: p.visibility + 0.3 * (cur[i].visibility - p.visibility) }));
+  const lm = sm;
+  const vis = i => lm[i].visibility;
+  const sideScore = s => SIDES[s].slice(0, 6).reduce((a, i) => a + vis(i), 0);
+  sideEma += 0.1 * ((sideScore('L') - sideScore('R')) - sideEma);
+  if (side === 'L' && sideEma < -0.6) side = 'R'; else if (side === 'R' && sideEma > 0.6) side = 'L';
+  const [sh, el, wr, hp, kn, an, ear] = SIDES[side].map(i => lm[i]);
+  const knee = $('optMode').value === 'knee';
+  const foot = knee ? kn : an;
+  const visAvg = [sh, el, wr, hp, foot].reduce((a, p) => a + p.visibility, 0) / 5;
+  setMeter('Vis', 0, visAvg * 100, Math.round(visAvg * 100) + '%');
+
+  elbowHist.push(angle(sh, el, wr)); if (elbowHist.length > 5) elbowHist.shift();
+  const elbow = [...elbowHist].sort((a, b) => a - b)[elbowHist.length >> 1]; // median: ignores one-frame glitches
+  const { off } = hipOffset(sh, hp, foot);
+  const tilt = Math.abs(Math.atan2(foot.y - sh.y, foot.x - sh.x) * 180 / Math.PI);
+  const horizontal = Math.min(tilt, 180 - tilt) < 40;
+  setMeter('Elbow', 0, (elbow - 60) / 120 * 100, Math.round(elbow) + '°');
+  setMeter('Line', 0, 100 - Math.abs(off) * 600, off > 0 ? 'sag ' + Math.round(off * 100) : 'pike ' + Math.round(-off * 100));
+
+  const ok = visAvg >= 0.6 && horizontal;
+  if (!ok) {
+    lostSince = lostSince || t;
+    if (t - lostSince > 500) { phase = 'idle'; repFaults = new Set(); }
+    if (repLog.length && !reportShown && t - lostSince > 4000) { endSet(); return; } // left plank: set is over
+    if (visAvg < 0.5) speak('Step back so I can see your whole body', 'frame', 8000);
+    else if (!horizontal && reps === 0) speak('Get into plank position', 'plank', 10000);
+    return;
+  }
+  lostSince = 0;
+
+  const S = STRICT[$('optStrict').value];
+  // body line faults need to hold ~0.4s before cueing
+  const fault = off > S.sag ? 'sag' : off < -S.pike ? 'pike' : null;
+  for (const k of ['sag', 'pike']) {
+    if (fault === k) { holdFault[k] = holdFault[k] || t; if (t - holdFault[k] > S.hold) { repFaults.add(k); speak(k === 'sag' ? 'Hips up. Squeeze your glutes' : 'Hips down. Straight line', k, S.gap, true); } }
+    else holdFault[k] = 0;
+  }
+
+  // head: ear compared with the hip->shoulder line (+ = below it)
+  const body = Math.hypot(foot.x - sh.x, foot.y - sh.y);
+  if (ear.visibility > 0.5) {
+    const h = hipOffset(hp, ear, sh).off * Math.hypot(sh.x - hp.x, sh.y - hp.y) / body;
+    const hf = h > S.head ? 'head' : h < -S.crane ? 'crane' : null;
+    for (const k of ['head', 'crane']) {
+      if (hf === k) { holdFault[k] = holdFault[k] || t; if (t - holdFault[k] > S.hold + 200) { repFaults.add(k); speak(k === 'head' ? 'Lift your head. Neck neutral' : 'Tuck your chin a little', k, S.gap + 2000, true); } }
+      else holdFault[k] = 0;
+    }
+  }
+  // hands: at the top, wrists should sit under the shoulders
+  if (elbow > S.lock && Math.abs(wr.x - sh.x) / body > 0.12) {
+    holdFault.hands = holdFault.hands || t;
+    if (t - holdFault.hands > 800) speak('Hands under your shoulders', 'hands', 15000, true);
+  } else holdFault.hands = 0;
+
+  // rep state machine: a rep is arms straight -> bent -> straight, with clear margins
+  if (phase === 'idle') { if (elbow > S.lock - 8) phase = 'up'; return; }
+  if (phase === 'up' && elbow < 140) { phase = 'down'; minElbow = elbow; tuckAtMin = 1; downStart = t; repStart = t; repFaults = new Set([...repFaults].filter(f => f === 'sag' || f === 'pike')); }
+  if (phase === 'down') {
+    if (elbow < minElbow) {
+      minElbow = elbow;
+      // elbow tuck: how far the elbow sits back toward the hips, along the body line
+      const bx = (foot.x - sh.x) / body, by = (foot.y - sh.y) / body;
+      tuckAtMin = ((el.x - sh.x) * bx + (el.y - sh.y) * by) / body;
+    }
+    if (downStart && elbow < S.depth + 5) {
+      lastDescent = (t - downStart) / 1000;
+      if (lastDescent < S.fast) { repFaults.add('fast'); speak('Slow down', 'fast', 5000, true); }
+      downStart = 0;
+    }
+    if (elbow > minElbow + 35) {
+      phase = 'rising'; maxRise = elbow;
+      // call depth at the bottom, while they can still fix it next rep
+      if (minElbow > S.depth && minElbow <= S.depth + 25) { repFaults.add('depth'); speak('Go lower', 'depth', 2500, true); }
+      else if (minElbow <= S.depth + 25 && tuckAtMin < S.tuck) { repFaults.add('flare'); speak('Elbows in. Point them back', 'flare', S.gap, true); }
+    }
+  }
+  if (phase === 'rising') {
+    maxRise = Math.max(maxRise, elbow);
+    if (elbow > S.lock) finishRep(S, t);
+    else if (maxRise > minElbow + 45 && elbow < maxRise - 30) {
+      // went back down without straightening the arms
+      repFaults.add('lock'); speak('All the way up', 'lock', 5000, true);
+      finishRep(S, t); phase = 'down'; minElbow = elbow; downStart = 0; repStart = t;
+    } else if (elbow < minElbow + 15) phase = 'down';
+  }
+}
+
+function finishRep(S, t) {
+  if (minElbow > S.depth + 25 || t - repStart < 600 || t - lastRepT < 600) { // barely bent or too quick: not a rep
+    phase = 'up'; repFaults = new Set(); return;
+  }
+  lastRepT = t;
+  reps++; countEl.firstChild.nodeValue = reps;
+  const clean = repFaults.size === 0;
+  goodStreak = clean ? goodStreak + 1 : 0;
+  repLog.push({ n: reps, depth: Math.round(minElbow), faults: [...repFaults], dur: (t - repStart) / 1000, descent: lastDescent, at: t }); lastDescent = 0; reportShown = false;
+  if (clean && $('optCount').checked) speak(goodStreak % 3 === 0 ? reps + '. ' + PRAISE[(goodStreak / 3) % PRAISE.length] : String(reps), 'count', 0, true);
+  else if (clean) { if (goodStreak % 3 === 0) speak(PRAISE[(goodStreak / 3) % PRAISE.length], 'good', 0, true); }
+  else if (!clean && $('optCount').checked && !repFaults.has('depth')) speak(String(reps), 'count', 0, true);
+  renderLog();
+  phase = 'up'; minElbow = 180; repFaults = new Set();
+}
+
+const PRAISE = ['Good depth', 'Strong straight line', 'Nice control', 'Great form, keep going'];
+const FAULT_TEXT = { depth: 'not deep enough', lock: 'no lockout', sag: 'hips sagged', pike: 'hips piked', fast: 'lowered too fast', head: 'head dropped', crane: 'neck craned', flare: 'elbows flared' };
+function renderLog() {
+  const good = repLog.filter(r => !r.faults.length).length;
+  $('summary').textContent = repLog.length ? `${good} of ${repLog.length} reps clean. Deepest elbow bend ${Math.min(...repLog.map(r => r.depth))}°.` : 'No reps yet.';
+  const ul = $('log'); ul.textContent = '';
+  repLog.slice(-8).reverse().forEach(r => {
+    const li = document.createElement('li');
+    li.textContent = `Rep ${r.n}: ${r.depth}° ${r.faults.length ? '· ' + r.faults.map(f => FAULT_TEXT[f]).join(', ') : '· clean'}`;
+    ul.appendChild(li);
+  });
+}
+
+const BONES = [[11,13],[13,15],[12,14],[14,16],[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[7,11],[8,12]];
+function draw(lm) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!lm) return;
+  const W = canvas.width, H = canvas.height;
+  ctx.lineWidth = Math.max(3, W / 250); ctx.strokeStyle = '#ffe600'; ctx.fillStyle = '#fff';
+  for (const [a, b] of BONES) { if ((lm[a].visibility ?? 0) < .4 || (lm[b].visibility ?? 0) < .4) continue; ctx.beginPath(); ctx.moveTo(lm[a].x * W, lm[a].y * H); ctx.lineTo(lm[b].x * W, lm[b].y * H); ctx.stroke(); }
+  for (const i of [7,8,11,12,13,14,15,16,23,24,25,26,27,28]) { if ((lm[i].visibility ?? 0) < .4) continue; ctx.beginPath(); ctx.arc(lm[i].x * W, lm[i].y * H, ctx.lineWidth * 1.3, 0, 7); ctx.fill(); }
+}
+
+function loop() {
+  if (!running) return;
+  if (video.currentTime !== lastVideoTime && video.videoWidth) {
+    lastVideoTime = video.currentTime;
+    if (canvas.width !== video.videoWidth) { canvas.width = video.videoWidth; canvas.height = video.videoHeight; }
+    const t = performance.now();
+    const res = landmarker.detectForVideo(video, t);
+    const lm = res.landmarks && res.landmarks[0];
+    draw(lm);
+    if (lm) analyse(lm, t); else setMeter('Vis', 0, 0, '0%');
+  }
+  requestAnimationFrame(loop);
+}
+
+async function start() {
+  const status = $('status');
+  try {
+    // unlock speech on user gesture
+    if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+    status.textContent = 'Asking for camera…';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('this browser does not allow camera access here');
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    video.srcObject = stream; await video.play();
+    $('stage').style.setProperty('--ar', video.videoWidth + '/' + video.videoHeight);
+    if (!landmarker) {
+      status.textContent = 'Loading pose model (one time, about 10 MB)…';
+      const { PoseLandmarker, FilesetResolver } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+      const files = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      landmarker = await PoseLandmarker.createFromOptions(files, {
+        baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task', delegate: 'GPU' },
+        runningMode: 'VIDEO', numPoses: 1
+      });
+    }
+    sm = null; elbowHist = []; $('splash').style.display = 'none';
+    running = true; loop();
+    speak('Ready. Get into plank position side-on to the camera.', 'hello', 0, true);
+  } catch (e) {
+    status.textContent = 'Could not start: ' + (e && e.message ? e.message : e) + '. If the camera was blocked, allow it in the browser address bar, or open this file in Chrome.';
+  }
+}
+function stop() {
+  running = false; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+  $('splash').style.display = ''; $('status').textContent = 'Camera stopped.'; ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+const AREAS = [
+  { keys: ['sag', 'pike'], name: 'Hips', good: 'Hips stayed in a straight line from shoulders to heels.', bad: n => `Hips broke the line on ${n}. Squeeze your glutes and brace like someone is about to poke your stomach.` },
+  { keys: ['head', 'crane'], name: 'Neck', good: 'Neck stayed neutral the whole set.', bad: n => `Head position slipped on ${n}. Look at the floor just ahead of your hands and keep your chin slightly tucked.` },
+  { keys: ['flare'], name: 'Elbows', good: 'Elbows stayed tucked back toward your hips.', bad: n => `Elbows flared out on ${n}. Aim them back at about 45 degrees, like an arrow shape, not a T.` },
+  { keys: ['depth'], name: 'Depth', good: 'Every rep reached full depth.', bad: n => `Short of full depth on ${n}. Lower until your chest is a fist's height from the floor.` },
+  { keys: ['lock'], name: 'Lockout', good: 'Arms locked out at the top of every rep.', bad: n => `Missed the lockout on ${n}. Push all the way up before the next rep.` },
+  { keys: ['fast'], name: 'Tempo', good: 'Controlled lowering on every rep.', bad: n => `Dropped too fast on ${n}. Count two seconds on the way down.` }
+];
+const plural = n => n === 1 ? '1 rep' : n + ' reps';
+function endSet() {
+  reportShown = true;
+  const R = repLog, n = R.length, el = $('report');
+  if (!n) { showCue('No reps yet', ''); return; }
+  const clean = R.filter(r => !r.faults.length).length;
+  const score = Math.round(100 * R.reduce((a, r) => a + Math.max(0, 1 - 0.25 * r.faults.length), 0) / n);
+  const avg = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+  const depths = R.map(r => r.depth), avgDepth = avg(depths);
+  const desc = R.map(r => r.descent).filter(Boolean), dur = R.map(r => r.dur);
+  const good = [], bad = [], counts = {};
+  for (const A of AREAS) {
+    const k = R.filter(r => r.faults.some(f => A.keys.includes(f))).length;
+    counts[A.name] = k;
+    if (k) bad.push({ k, text: A.bad(k === n ? 'every rep' : plural(k) + ' of ' + n), name: A.name }); else good.push(A.good);
+  }
+  bad.sort((a, b) => b.k - a.k);
+  const range = Math.max(...depths) - Math.min(...depths);
+  if (n >= 3 && range <= 12) good.push(`Consistent depth: every rep within ${range}° of the others.`);
+  if (n >= 4) {
+    const half = Math.floor(n / 2), f1 = avg(R.slice(0, half).map(r => r.faults.length)), f2 = avg(R.slice(half).map(r => r.faults.length));
+    if (f2 > f1 + 0.4) { const first = R.findIndex((r, i) => i >= half && r.faults.length) + 1; bad.push({ k: 0, text: `Form faded late in the set, from about rep ${first || half + 1}. Stop a rep or two earlier, or rest and do a second set.`, name: 'Fatigue' }); }
+    else if (f2 <= f1) good.push('Form held up to the end of the set.');
+  }
+  const verdict = score >= 90 ? 'Excellent set' : score >= 75 ? 'Solid set' : score >= 55 ? 'Decent set, room to tighten up' : 'Form needs work';
+  const focus = bad.length ? bad[0].name : null;
+  const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  el.innerHTML = `
+    <h2>${verdict}: ${score}/100</h2>
+    <p class="mute">${focus ? 'Top thing to fix next set: ' + esc(focus.toLowerCase()) + '.' : 'Nothing to fix. Try adding reps or slowing the tempo.'}</p>
+    <div class="stats">
+      <div><b>${n}</b><span>reps</span></div>
+      <div><b>${clean}</b><span>clean reps</span></div>
+      <div><b>${Math.round(avgDepth)}°</b><span>average elbow bend (90° is full depth)</span></div>
+      <div><b>${desc.length ? avg(desc).toFixed(1) + 's' : '–'}</b><span>average time for the bottom half of the lowering</span></div>
+      <div><b>${avg(dur).toFixed(1)}s</b><span>average rep time</span></div>
+    </div>
+    <div class="cols">
+      <div class="good"><h3>What went well</h3><ul>${good.length ? good.map(g => `<li>${esc(g)}</li>`).join('') : '<li>You finished the set. Every rep had something to fix, so start with the first item on the right.</li>'}</ul></div>
+      <div class="bad"><h3>What to work on</h3><ul>${bad.length ? bad.map(b => `<li>${esc(b.text)}</li>`).join('') : '<li>No form faults detected.</li>'}</ul></div>
+    </div>
+    <div class="reps">${R.map(r => `<div class="rp ${r.faults.length ? 'f' : ''}"><span>Rep ${r.n}</span><div class="bar"><i style="width:${Math.max(5, Math.min(100, (180 - r.depth) / 100 * 100))}%"></i></div><em>${r.depth}° ${r.faults.length ? esc(r.faults.map(f => FAULT_TEXT[f]).join(', ')) : 'clean'}</em></div>`).join('')}</div>
+    <div class="row" style="margin-top:16px"><button id="next">Start next set</button><button class="alt" id="copy">Copy report</button><span class="mute" id="copied"></span></div>`;
+  el.hidden = false;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('next').addEventListener('click', reset);
+  $('copy').addEventListener('click', async () => {
+    const txt = `Push-up set: ${verdict}, ${score}/100. ${n} reps, ${clean} clean, average depth ${Math.round(avgDepth)}°.\nWent well:\n${good.map(g => '- ' + g).join('\n')}\nWork on:\n${bad.map(b => '- ' + b.text).join('\n')}\nReps:\n${R.map(r => `- Rep ${r.n}: ${r.depth}°, ${r.faults.length ? r.faults.map(f => FAULT_TEXT[f]).join(', ') : 'clean'}`).join('\n')}`;
+    try { await navigator.clipboard.writeText(txt); $('copied').textContent = 'Copied'; } catch { $('copied').textContent = 'Copy failed'; }
+  });
+  speak(`Set done. ${n} reps, ${clean} clean. Score ${score}. ` + (focus ? `Next set, focus on your ${focus.toLowerCase()}.` : 'Great work.'), 'report', 0, true);
+}
+function reset() {
+  $('report').hidden = true; reportShown = false;
+  reps = 0; phase = 'idle'; minElbow = 180; repFaults = new Set(); goodStreak = 0; repLog.length = 0;
+  countEl.firstChild.nodeValue = 0; renderLog(); showCue('Set reset', '');
+}
+$('start').addEventListener('click', start);
+$('stop').addEventListener('click', stop);
+$('reset').addEventListener('click', reset);
+$('end').addEventListener('click', endSet);
+$('test').addEventListener('click', () => {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  for (const c of ['Testing.', 'Go lower', 'Hips up. Squeeze your glutes', 'Lift your head. Neck neutral', 'Elbows in. Point them back', 'Good depth']) { const u = new SpeechSynthesisUtterance(c); u.rate = 1.2; speechSynthesis.speak(u); }
+});
+}
+</script>
+</body>
